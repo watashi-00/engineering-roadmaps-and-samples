@@ -170,10 +170,40 @@ Study:
 * Structured concurrency
 * Scoped values
 
+### Native Interoperability and Off-Heap Memory
+
+Study both the legacy and modern approaches:
+
+* JNI
+* `java.lang.foreign`
+* Foreign Function & Memory API
+* JEP 454
+* `Arena`
+* `MemorySegment`
+* `MemoryLayout`
+* `ValueLayout`
+* `Linker`
+* `SymbolLookup`
+* Native function descriptors
+* Downcalls
+* Upcalls
+* Native memory lifetime
+* Confined, shared, and automatic arenas
+* Bounds checking
+* Temporal safety
+* Alignment
+* Native ABI compatibility
+* Interoperability with C libraries
+* Off-heap buffers
+* Native allocation and deallocation
+
+The FFM API is the modern Java 21+ approach for calling native functions and managing foreign memory, while JNI remains important for existing libraries, VM integrations, and cases requiring lower-level control.
+
 Primary references:
 
 * [Project Loom](https://wiki.openjdk.org/display/loom/Main)
 * [JEP 444 — Virtual Threads](https://openjdk.org/jeps/444)
+* [JEP 454 — Foreign Function & Memory API](https://openjdk.org/jeps/454)
 * [Structured Concurrency](https://openjdk.org/jeps/505)
 * [OpenJDK JEP Index](https://openjdk.org/jeps/0)
 
@@ -202,6 +232,10 @@ Understand GC as a set of algorithms operating on a managed heap rather than as 
 * Read barriers
 * Load barriers
 * Store barriers
+* Direct buffers
+* Native memory associated with Java objects
+* Cleaner-based resource reclamation
+* Explicit off-heap lifetime management
 
 ## Garbage Collectors
 
@@ -290,6 +324,10 @@ Reference:
 * Allocation stalls
 * Safepoints
 * Safepoint bias
+* Direct buffer usage
+* Cleaner activity
+* Native memory pressure
+* Heap usage versus process resident memory
 
 ---
 
@@ -391,6 +429,68 @@ A systems engineer should be able to explain a performance problem using measure
 * JFR
 * JMC
 * Async-profiler
+* Native Memory Tracking
+* `-XX:NativeMemoryTracking=summary`
+* `-XX:NativeMemoryTracking=detail`
+* `jcmd <pid> VM.native_memory summary`
+* `jcmd <pid> VM.native_memory detail`
+* `jcmd <pid> VM.native_memory baseline`
+* `jcmd <pid> VM.native_memory summary.diff`
+
+### Native Memory Tracking
+
+Study NMT as a first-class diagnostic tool for memory outside the Java heap.
+
+Analyze:
+
+* Java Heap
+* Class
+* Thread
+* Code
+* GC
+* Compiler
+* Internal
+* Symbol
+* Native Memory Tracking
+* Arena Chunk
+* Module
+* Metaspace
+* Shared class space
+* Serviceability
+* Unknown native allocations
+
+Understand:
+
+* NMT startup configuration
+* Summary versus detail mode
+* Baselines and diffs
+* NMT overhead
+* NMT limitations
+* Memory committed versus reserved
+* Correlation with RSS
+* Correlation with `/proc/<pid>/smaps`
+* Correlation with `/proc/<pid>/status`
+* Correlation with cgroup memory metrics
+* Why NMT does not replace native heap profilers
+* Why JNI, direct buffers, and third-party native libraries may require additional tooling
+
+Example workflow:
+
+```text
+Start JVM with NMT
+        ↓
+Capture baseline
+        ↓
+Run workload
+        ↓
+Capture summary.diff
+        ↓
+Compare with RSS and smaps
+        ↓
+Profile native allocations
+        ↓
+Identify ownership and lifetime
+```
 
 ### Java Flight Recorder
 
@@ -406,6 +506,9 @@ Study:
 * Exceptions
 * JVM configuration
 * Custom events
+* Native memory-related events
+* Direct buffer activity
+* JNI and native call boundaries where observable
 
 Reference:
 
@@ -423,6 +526,27 @@ Learn the difference between:
 * Async profiling
 * Sampling
 * Instrumentation
+* Native heap profiling
+* Allocation stack traces
+* Leak detection
+* RSS analysis
+* Virtual memory analysis
+
+Tools and techniques:
+
+* `perf`
+* `heaptrack`
+* Valgrind Massif
+* AddressSanitizer
+* LeakSanitizer
+* `mtrace`
+* `malloc_info`
+* `mallinfo2`
+* `LD_PRELOAD` allocation interposition
+* eBPF allocation tracing
+* `/proc/<pid>/maps`
+* `/proc/<pid>/smaps`
+* `/proc/<pid>/smaps_rollup`
 
 ## Performance Metrics
 
@@ -440,6 +564,11 @@ Always reason about:
 * Memory bandwidth
 * Allocation rate
 * GC pressure
+* Native allocation rate
+* Resident set size
+* Virtual memory size
+* Committed memory
+* Reserved memory
 * Context switching
 * Syscalls
 
@@ -516,6 +645,107 @@ Study:
 * Memory reclaim
 * Page cache
 * Swap
+* Memory overcommit
+* `madvise`
+* `mlock`
+* `mprotect`
+* Guard pages
+* Memory accounting
+* RSS versus virtual size
+* Private dirty pages
+* Shared clean pages
+* Anonymous memory
+* File-backed memory
+
+## Native Memory Allocators
+
+Understand how native allocators affect JVM and process memory behavior.
+
+### glibc ptmalloc
+
+Study:
+
+* Arenas
+* Per-thread arenas
+* Bins
+* Fastbins
+* Tcache
+* Top chunk
+* `brk`
+* `mmap`
+* Fragmentation
+* Trimming
+* `mallopt`
+* `malloc_info`
+* `mallinfo2`
+* Thread contention
+* RSS retention
+
+### jemalloc
+
+Study:
+
+* Arenas
+* Size classes
+* Runs
+* Extents
+* Thread caches
+* Decay
+* Purging
+* Fragmentation
+* Profiling
+* `mallctl`
+* Heap profiling
+* Background purging
+
+### mimalloc
+
+Study:
+
+* Per-thread heaps
+* Segments
+* Pages
+* Free lists
+* Abandoned pages
+* Secure mode
+* Statistics
+* Huge pages
+* Fragmentation behavior
+
+### Allocator Comparison
+
+Compare jemalloc, mimalloc, and glibc ptmalloc using:
+
+* Allocation throughput
+* Free throughput
+* Multithreaded scalability
+* Fragmentation
+* RSS retention
+* Virtual memory reservation
+* Tail latency
+* Small-object behavior
+* Large-object behavior
+* Cross-thread frees
+* NUMA behavior
+* Memory reclamation
+* Profiling support
+
+Use controlled experiments with:
+
+* Native C/C++ programs
+* JNI libraries
+* Java direct buffers
+* FFM `Arena` and `MemorySegment`
+* `LD_PRELOAD`
+* Container memory limits
+* cgroup memory pressure
+
+Important distinction:
+
+* NMT reports JVM-tracked native categories.
+* Native allocators manage process memory underneath libraries and runtimes.
+* `/proc`, allocator profilers, eBPF, and native heap tools are required to explain all off-heap growth.
+* A process can show stable Java heap usage while RSS grows because of direct buffers, JNI allocations, allocator fragmentation, thread stacks, code cache, mapped files, or native libraries.
 
 ## Kernel Scheduling
 
@@ -564,6 +794,11 @@ Learn:
 * CPU accounting
 * Pressure Stall Information
 * Resource isolation
+* OOM behavior
+* Memory events
+* `memory.current`
+* `memory.stat`
+* `memory.events`
 
 ## Kernel Tracing
 
@@ -574,6 +809,10 @@ Learn:
 * perf
 * tracefs
 * sched events
+* allocator-related probes
+* page-fault tracing
+* reclaim tracing
+* mmap and munmap tracing
 
 Reference:
 
@@ -685,6 +924,11 @@ eBPF should be studied as a programmable execution and observability layer insid
 * BTF
 * libbpf
 * BPF skeletons
+* Ring buffers
+* Perf buffers
+* BPF timers
+* Per-CPU maps
+* Map pinning
 
 Reference:
 
@@ -717,6 +961,92 @@ Learn:
 * Load balancing
 * DDoS mitigation
 * Packet filtering
+* XDP metadata
+* XDP redirect maps
+* `cpumap`
+* `devmap`
+* `xskmap`
+
+## AF_XDP / XSK Zero-Copy
+
+Study AF_XDP as the userspace packet-processing path that connects XDP with high-rate packet handling.
+
+Understand:
+
+* AF_XDP sockets
+* XSK
+* UMEM
+* UMEM frame layout
+* UMEM chunks
+* Fill ring
+* Completion ring
+* RX ring
+* TX ring
+* Producer and consumer indices
+* Descriptor ownership
+* Frame recycling
+* `xskmap`
+* Queue affinity
+* RSS
+* Per-CPU packet processing
+* Copy mode versus zero-copy mode
+* Driver support for zero-copy
+* NIC queue configuration
+* Busy polling
+* Need for pinned memory and correct buffer lifecycle
+* Interaction with DMA
+* Packet drops caused by ring exhaustion
+* Backpressure between kernel and userspace
+
+The core zero-copy path is:
+
+```text
+NIC
+    ↓
+DMA
+    ↓
+UMEM
+    ↓
+RX Ring
+    ↓
+AF_XDP Socket
+    ↓
+Userspace Packet Processor
+    ↓
+TX Ring
+    ↓
+Completion Ring
+    ↓
+UMEM Frame Reuse
+```
+
+Compare:
+
+```text
+Traditional Socket
+    ↓
+Kernel socket buffers
+    ↓
+Userspace copy
+```
+
+with:
+
+```text
+XDP + AF_XDP Zero-Copy
+    ↓
+NIC DMA directly into UMEM
+    ↓
+Userspace consumes descriptors
+```
+
+Important limitations:
+
+* Zero-copy depends on NIC driver support.
+* AF_XDP is queue-oriented and requires careful CPU and queue affinity.
+* UMEM ownership must be managed correctly.
+* Ring starvation and frame leaks can silently reduce throughput.
+* Zero-copy reduces copying overhead but does not eliminate parsing, synchronization, cache, DMA, or memory-ordering costs.
 
 ## Projects
 
@@ -731,7 +1061,9 @@ Build:
 7. scheduler latency profiler
 8. network packet counter
 9. XDP packet filter
-10. userspace dashboard for BPF metrics
+10. AF_XDP packet counter using UMEM rings
+11. AF_XDP zero-copy packet forwarder
+12. userspace dashboard for BPF metrics
 
 ---
 
@@ -1112,6 +1444,8 @@ Study:
 * Event loops
 * Worker threads
 * Virtual threads
+* AF_XDP for specialized packet-processing paths
+* Kernel bypass trade-offs
 
 ## Concurrency Models
 
@@ -1127,6 +1461,8 @@ Async callbacks
 Virtual threads
         vs
 Hybrid architecture
+        vs
+Userspace packet processing
 ```
 
 Understand their:
@@ -1137,6 +1473,9 @@ Understand their:
 * Complexity
 * Debuggability
 * Backpressure characteristics
+* Kernel interaction
+* Copying behavior
+* Failure modes
 
 ## Streaming
 
@@ -1161,6 +1500,8 @@ Study:
 * L4 load balancing
 * L7 load balancing
 * Connection affinity
+* XDP load balancing
+* RSS and queue-aware distribution
 
 ---
 
@@ -1212,6 +1553,12 @@ Validate Regression
 * `ethtool`
 * `tcpdump`
 * Wireshark
+* `numactl`
+* `taskset`
+* `slabtop`
+* `pmap`
+* `smem`
+* `numastat`
 
 ### JVM
 
@@ -1222,6 +1569,21 @@ Validate Regression
 * `jstack`
 * `jmap`
 * `jhsdb`
+* Native Memory Tracking
+* `VM.native_memory`
+
+### Native Memory
+
+* jemalloc profiling
+* mimalloc statistics
+* glibc `malloc_info`
+* glibc `mallinfo2`
+* `heaptrack`
+* Valgrind Massif
+* AddressSanitizer
+* LeakSanitizer
+* `perf mem`
+* eBPF allocation tracing
 
 ### Benchmarking
 
@@ -1232,6 +1594,10 @@ Validate Regression
 * `netperf`
 * `fio`
 * `stress-ng`
+* custom AF_XDP packet generators
+* `pktgen`
+* MoonGen
+* TRex
 
 ## Concepts
 
@@ -1248,6 +1614,16 @@ Study deeply:
 * Coordinated omission
 * Warm-up
 * Steady-state measurements
+* Memory fragmentation
+* Allocation churn
+* RSS growth
+* Page faults
+* Cache misses
+* Branch misses
+* NUMA locality
+* Packet drops
+* Ring exhaustion
+* DMA pressure
 
 Reference:
 
@@ -1288,8 +1664,29 @@ Study:
 * Deserialization risks
 * Native library loading
 * JNI
-* FFM API
+* Foreign Function & Memory API
+* JEP 454
+* `Arena`
+* `MemorySegment`
+* `MemoryLayout`
+* `Linker`
+* Native symbol lookup
+* Downcalls
+* Upcalls
+* Native memory lifetime
+* Bounds and temporal safety
+* ABI boundaries
+* Security implications of loading native code
 * Security boundaries
+
+The FFM API should be studied alongside JNI:
+
+* JNI represents the established native interoperability mechanism.
+* FFM provides a more explicit and safer model for foreign memory and native calls.
+* `Arena` defines lifetime and ownership.
+* `MemorySegment` represents bounded foreign memory.
+* `Linker` connects Java code to native functions.
+* Both approaches require careful validation of native pointers, layouts, lifetimes, and ABI assumptions.
 
 ## Container Internals
 
@@ -1308,6 +1705,23 @@ overlay filesystem
   ↓
 Linux kernel
 ```
+
+## Native Isolation Boundaries
+
+Study:
+
+* JNI library boundaries
+* FFM library boundaries
+* `dlopen`
+* `dlsym`
+* Symbol visibility
+* ABI compatibility
+* Native crash propagation
+* Signal handling
+* Seccomp restrictions
+* Memory limits for off-heap allocations
+* cgroup OOM behavior
+* Sandboxing native plugins
 
 ---
 
@@ -1342,6 +1756,24 @@ Linux kernel
 * [Project Loom](https://wiki.openjdk.org/display/loom/Main)
 * [Inside Java](https://inside.java/)
 * [OpenJDK GitHub](https://github.com/openjdk/jdk)
+* [JEP 454 — Foreign Function & Memory API](https://openjdk.org/jeps/454)
+
+## Native Memory and Allocators
+
+* [jemalloc](https://jemalloc.net/)
+* [jemalloc GitHub](https://github.com/jemalloc/jemalloc)
+* [mimalloc](https://microsoft.github.io/mimalloc/)
+* [mimalloc GitHub](https://github.com/microsoft/mimalloc)
+* [glibc malloc documentation](https://sourceware.org/glibc/wiki/MallocInternals)
+* [GNU C Library](https://www.gnu.org/software/libc/)
+
+## eBPF and XDP
+
+* [eBPF Documentation](https://docs.ebpf.io/)
+* [Linux XDP Documentation](https://docs.kernel.org/networking/af_xdp.html)
+* [AF_XDP Documentation](https://docs.kernel.org/networking/af_xdp.html)
+* [libbpf](https://github.com/libbpf/libbpf)
+* [xdp-tools](https://github.com/xdp-project/xdp-tools)
 
 ## Papers
 
@@ -1432,6 +1864,8 @@ Then add:
 * static files
 * thread pool
 * metrics
+* `/proc` memory diagnostics
+* RSS and virtual memory reporting
 
 ---
 
@@ -1449,7 +1883,91 @@ Compare against epoll.
 
 ---
 
-## Level 5 — eBPF
+## Level 5 — Native Memory Diagnostics
+
+### Project 5 — JVM Off-Heap Memory Lab
+
+Build a Java application that compares:
+
+* Java heap allocations
+* Direct `ByteBuffer`
+* FFM `Arena`
+* FFM `MemorySegment`
+* JNI allocations
+* Native allocations from a shared library
+
+Run it with:
+
+```text
+-XX:NativeMemoryTracking=detail
+```
+
+Collect:
+
+* `jcmd <pid> VM.native_memory summary`
+* `jcmd <pid> VM.native_memory detail`
+* `jcmd <pid> VM.native_memory baseline`
+* `jcmd <pid> VM.native_memory summary.diff`
+* `/proc/<pid>/status`
+* `/proc/<pid>/smaps_rollup`
+* JFR
+* async-profiler
+* native allocator statistics
+
+Explain the difference between:
+
+* Java heap
+* committed native memory
+* reserved native memory
+* RSS
+* direct memory
+* JNI memory
+* allocator fragmentation
+* mapped memory
+* thread stacks
+
+---
+
+## Level 6 — Native Allocator Comparison
+
+### Project 6 — Allocator Benchmark
+
+Implement a multithreaded native allocation benchmark and run it with:
+
+* glibc ptmalloc
+* jemalloc
+* mimalloc
+
+Measure:
+
+* Allocation throughput
+* Free throughput
+* RSS
+* Virtual memory
+* Fragmentation
+* Cross-thread frees
+* Tail latency
+* Memory reclamation
+* Behavior under cgroup limits
+
+Use:
+
+```text
+LD_PRELOAD
+```
+
+where appropriate, and compare allocator-specific profiling facilities.
+
+Then invoke the benchmark through:
+
+* JNI
+* FFM `Linker`
+* FFM `Arena`
+* FFM `MemorySegment`
+
+---
+
+## Level 7 — eBPF
 
 Create a tracing system that records:
 
@@ -1471,7 +1989,37 @@ PID | SYSCALL | AVG | P99 | MAX
 
 ---
 
-## Level 6 — Compiler
+## Level 8 — XDP and AF_XDP
+
+### Project 8 — AF_XDP Zero-Copy Packet Processor
+
+Build an XDP and AF_XDP application that:
+
+* Attaches an XDP program
+* Creates an AF_XDP socket
+* Allocates UMEM
+* Configures fill, completion, RX, and TX rings
+* Receives packets through the RX ring
+* Recycles UMEM frames
+* Optionally transmits packets through the TX ring
+* Compares copy mode and zero-copy mode
+* Measures packet rate, drops, latency, and CPU usage
+
+Measure:
+
+* Packets per second
+* Drops
+* Ring exhaustion
+* UMEM frame reuse
+* CPU cycles per packet
+* Cache misses
+* Queue affinity
+* RSS distribution
+* Copy versus zero-copy performance
+
+---
+
+## Level 9 — Compiler
 
 Build a programming language:
 
@@ -1499,7 +2047,7 @@ Then add LLVM.
 
 ---
 
-## Level 7 — JIT
+## Level 10 — JIT
 
 Add:
 
@@ -1511,7 +2059,7 @@ Add:
 
 ---
 
-## Level 8 — Storage Engine
+## Level 11 — Storage Engine
 
 Build:
 
@@ -1543,7 +2091,7 @@ Then add:
 
 ---
 
-## Level 9 — Distributed Storage
+## Level 12 — Distributed Storage
 
 Take the storage engine and add:
 
@@ -1556,7 +2104,7 @@ Take the storage engine and add:
 
 ---
 
-## Level 10 — High-Performance Platform
+## Level 13 — High-Performance Platform
 
 Combine everything:
 
@@ -1589,11 +2137,15 @@ Combine everything:
 Observe the entire system using:
 
 * JFR
+* Native Memory Tracking
 * perf
 * eBPF
 * ftrace
 * Prometheus
 * OpenTelemetry
+* allocator-specific profilers
+* `/proc`
+* cgroup memory metrics
 
 ---
 
@@ -1610,10 +2162,13 @@ Study:
 * ELF
 * ABI
 * OS fundamentals
+* Native allocation basics
+* `malloc` and `free`
+* `mmap` and `brk`
 
 Goal:
 
-Understand what a process actually is.
+Understand what a process actually is and how it obtains memory.
 
 ---
 
@@ -1629,10 +2184,13 @@ Study:
 * Virtual memory
 * IPC
 * epoll
+* `/proc`
+* cgroups
+* native memory allocators
 
 Goal:
 
-Build a Linux server without depending on a framework.
+Build a Linux server without depending on a framework and explain its process memory.
 
 ---
 
@@ -1647,10 +2205,15 @@ Study:
 * JMM
 * GC
 * JIT
+* JNI
+* FFM API
+* `Arena`
+* `MemorySegment`
+* `Linker`
 
 Goal:
 
-Understand what the JVM does with Java code.
+Understand what the JVM does with Java code and how it crosses the native boundary.
 
 ---
 
@@ -1664,10 +2227,16 @@ Study:
 * Safepoints
 * JIT diagnostics
 * CPU profiling
+* Native Memory Tracking
+* Direct buffers
+* JNI allocations
+* FFM allocations
+* RSS and `smaps`
+* jemalloc, mimalloc, and ptmalloc behavior
 
 Goal:
 
-Diagnose real JVM performance problems.
+Diagnose real JVM performance and off-heap memory problems.
 
 ---
 
@@ -1683,10 +2252,13 @@ Study:
 * HTTP/2
 * HTTP/3
 * QUIC
+* DMA
+* NIC queues
+* RSS
 
 Goal:
 
-Build high-concurrency network services.
+Build high-concurrency network services and understand the path from socket to NIC.
 
 ---
 
@@ -1699,10 +2271,14 @@ Study:
 * eBPF
 * BPF CO-RE
 * XDP
+* AF_XDP
+* UMEM
+* XSK rings
+* zero-copy packet processing
 
 Goal:
 
-Trace problems that cannot be explained from userspace alone.
+Trace problems that cannot be explained from userspace alone and build high-rate packet-processing paths.
 
 ---
 
@@ -1773,11 +2349,15 @@ OS
  ↓
 Kernel
  ↓
+Memory Allocator
+ ↓
 Network
  ↓
 Runtime
  ↓
 JVM
+ ↓
+FFM / JNI
  ↓
 Compiler
  ↓
@@ -1788,7 +2368,7 @@ Distributed System
 
 Goal:
 
-Be able to move vertically through the stack and identify where a system is actually spending time, memory, CPU, I/O, or synchronization.
+Be able to move vertically through the stack and identify where a system is actually spending time, memory, CPU, I/O, synchronization, allocation, or packet-processing capacity.
 
 ---
 
@@ -1805,6 +2385,7 @@ Be able to move vertically through the stack and identify where a system is actu
 * [JVM Specification](https://docs.oracle.com/javase/specs/jvms/se21/html/)
 * [HotSpot GC Tuning](https://docs.oracle.com/en/java/javase/25/gctuning/)
 * [JFR API](https://docs.oracle.com/en/java/javase/25/docs/api/jdk.jfr/module-summary.html)
+* [JEP 454 — Foreign Function & Memory API](https://openjdk.org/jeps/454)
 * [ASM](https://asm.ow2.io/)
 * [Byte Buddy](https://github.com/raphw/byte-buddy)
 
@@ -1819,14 +2400,32 @@ Be able to move vertically through the stack and identify where a system is actu
 * [ftrace](https://docs.kernel.org/trace/ftrace.html)
 * [eBPF Docs](https://docs.ebpf.io/)
 
+## Native Memory and Allocators
+
+* [jemalloc](https://jemalloc.net/)
+* [jemalloc GitHub](https://github.com/jemalloc/jemalloc)
+* [mimalloc](https://microsoft.github.io/mimalloc/)
+* [mimalloc GitHub](https://github.com/microsoft/mimalloc)
+* [glibc malloc documentation](https://sourceware.org/glibc/wiki/MallocInternals)
+* [GNU C Library](https://www.gnu.org/software/libc/)
+
 ## Networking
 
 * [Beej's Guide to Network Programming](https://beej.us/guide/bgnet/)
 * [Linux Networking Documentation](https://docs.kernel.org/networking/)
 * [io_uring Documentation](https://docs.kernel.org/userspace-api/io_uring.html)
+* [AF_XDP Documentation](https://docs.kernel.org/networking/af_xdp.html)
 * [QUIC](https://www.rfc-editor.org/rfc/rfc9000)
 * [HTTP/2](https://www.rfc-editor.org/rfc/rfc9113)
 * [HTTP/3](https://www.rfc-editor.org/rfc/rfc9114)
+
+## eBPF and XDP
+
+* [eBPF Documentation](https://docs.ebpf.io/)
+* [Linux XDP Documentation](https://docs.kernel.org/networking/af_xdp.html)
+* [AF_XDP Documentation](https://docs.kernel.org/networking/af_xdp.html)
+* [libbpf](https://github.com/libbpf/libbpf)
+* [xdp-tools](https://github.com/xdp-project/xdp-tools)
 
 ## Compilers
 
@@ -1881,9 +2480,51 @@ JIT
     ↓
 Machine Code
     ↓
+Memory Allocator
+    ↓
 Memory
     ↓
 Cache
+```
+
+For native interoperability and off-heap memory:
+
+```text
+Java code
+    ↓
+FFM API / JNI
+    ↓
+Linker / Native ABI
+    ↓
+Native library
+    ↓
+Allocator
+    ↓
+mmap / brk
+    ↓
+Virtual Memory
+    ↓
+Physical Memory
+```
+
+For high-rate packet processing:
+
+```text
+NIC
+    ↓
+DMA
+    ↓
+UMEM
+    ↓
+AF_XDP RX Ring
+    ↓
+Userspace
+    ↓
+AF_XDP TX Ring
+    ↓
+Completion Ring
+    ↓
+UMEM Frame Reuse
 ```
 
 And, in the opposite direction:
@@ -1893,7 +2534,11 @@ CPU behavior
     ↓
 Kernel behavior
     ↓
+Allocator behavior
+    ↓
 Runtime behavior
+    ↓
+JVM behavior
     ↓
 Application behavior
     ↓
