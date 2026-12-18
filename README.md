@@ -1,3 +1,23 @@
+# Engineering Roadmaps and Samples
+
+Free samples of my paid study material, plus the full engineering roadmaps that map what to study, in which order, and why. The roadmaps are free and complete as maps. The paid material adds the explanation of the internal mechanism, executable labs, measured benchmarks, exercises with answer keys, and guided projects.
+
+## Free samples
+
+Download the first pages and judge the material before buying anything.
+
+* **Roadmap Premium, Module 1: JVM Internals and Concurrency** (sample, 7 of 29 pages): bytecode and JIT, the Java Memory Model, happens-before, volatile, monitors, CAS, false sharing, and Virtual Threads pinning, with executable Java 21 labs and measured benchmarks.
+  [Download the free sample (PDF)](samples/amostra-modulo-01-jvm-internals.pdf)
+* **equals and hashCode in Java** (sample, 7 of 28 pages): identity versus equality, the equals and hashCode contracts, and HashMap internals.
+  [Download the free sample (PDF)](samples/amostra-java-equals-hashcode.pdf) · [Full booklet](https://kiwify.app/9MXGv8J)
+* **Pointers in C** (sample, 6 of 20 pages): memory as an array of bytes, addresses, pointer arithmetic, and the classic mistakes.
+  [Download the free sample (PDF)](samples/amostra-c-ponteiros.pdf) · [Full booklet](https://kiwify.app/xSaTUiA)
+* Both booklets together: [Micro-booklets bundle](https://kiwify.app/alpmgrc)
+
+The samples are in Brazilian Portuguese, like the full material.
+
+---
+
 # Systems & JVM Engineering Roadmap
 
 A structured roadmap for progressing from low-level JVM knowledge into systems programming, runtime engineering, high-performance networking, compiler construction, observability, and distributed systems.
