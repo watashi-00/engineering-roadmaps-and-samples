@@ -8,6 +8,10 @@ Download the first pages and judge the material before buying anything.
 
 * **Roadmap Premium, Module 1: JVM Internals and Concurrency** (sample, 7 of 29 pages): bytecode and JIT, the Java Memory Model, happens-before, volatile, monitors, CAS, false sharing, and Virtual Threads pinning, with executable Java 21 labs and measured benchmarks.
   [Download the free sample (PDF)](samples/amostra-modulo-01-jvm-internals.pdf)
+  * Full Module 1, JVM Internals and Concurrency (R$ 29.90): [Buy on Kiwify](https://kiwify.app/3ob3HLV)
+  * Module 2, GC and Memory (R$ 29.90): [Buy on Kiwify](https://kiwify.app/Ps4uojC)
+  * Module 3, Observability and Performance (R$ 29.90): [Buy on Kiwify](https://kiwify.app/CiJ8Qby)
+  * JVM core bundle, all three modules plus the 8 to 12 week study track and lab code (R$ 59.90): [Buy on Kiwify](https://kiwify.app/zL8mZee)
 * **equals and hashCode in Java** (sample, 7 of 28 pages): identity versus equality, the equals and hashCode contracts, and HashMap internals.
   [Download the free sample (PDF)](samples/amostra-java-equals-hashcode.pdf) · [Full booklet](https://kiwify.app/9MXGv8J)
 * **Pointers in C** (sample, 6 of 20 pages): memory as an array of bytes, addresses, pointer arithmetic, and the classic mistakes.
